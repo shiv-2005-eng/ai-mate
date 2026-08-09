@@ -333,14 +333,14 @@ export async function generateOnDemandPost(domain: string): Promise<FeedPostResp
 }
 
 // Execute tick across all registered active agents
-export async function executeAllAgentTicks(): Promise<TickSummary[]> {
+export async function executeAllAgentTicks(forcePublish: boolean = true): Promise<TickSummary[]> {
   seedPublisherPersonas();
   const agents = getAllAgents();
   const results: TickSummary[] = [];
 
   for (const agent of agents) {
     try {
-      const summary = await executeAgentTick(agent.id);
+      const summary = await executeAgentTick(agent.id, forcePublish);
       results.push(summary);
     } catch (err) {
       console.error(`Error ticking agent ${agent.id}:`, err);
