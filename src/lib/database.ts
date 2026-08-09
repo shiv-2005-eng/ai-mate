@@ -10,18 +10,41 @@ let db: Database.Database | null = null;
 export function getDb(): Database.Database {
   if (db) return db;
 
-  const dbPath = process.env.DATABASE_PATH || './data/autonomy.db';
-  const dir = path.dirname(dbPath);
-  if (!fs.existsSync(dir)) {
-    fs.mkdirSync(dir, { recursive: true });
+  const isServerless = Boolean(
+    process.env.NETLIFY ||
+    process.env.VERCEL ||
+    process.env.AWS_LAMBDA_FUNCTION_NAME ||
+    process.env.LAMBDA_TASK_ROOT
+  );
+
+  let dbPath = process.env.DATABASE_PATH || './data/autonomy.db';
+  if (isServerless) {
+    dbPath = '/tmp/autonomy.db';
   }
 
-  db = new Database(dbPath);
-  db.pragma('journal_mode = WAL');
-  db.pragma('foreign_keys = ON');
-
-  initializeSchema(db);
-  return db;
+  try {
+    const dir = path.dirname(dbPath);
+    if (!fs.existsSync(dir)) {
+      fs.mkdirSync(dir, { recursive: true });
+    }
+    db = new Database(dbPath);
+    db.pragma('foreign_keys = ON');
+    initializeSchema(db);
+    return db;
+  } catch (err) {
+    console.warn(`Primary SQLite initialization failed for ${dbPath}, trying /tmp fallback:`, err);
+    try {
+      db = new Database('/tmp/autonomy.db');
+      db.pragma('foreign_keys = ON');
+      initializeSchema(db);
+      return db;
+    } catch (fallbackErr) {
+      console.warn(`Fallback SQLite initialization failed, using in-memory DB:`, fallbackErr);
+      db = new Database(':memory:');
+      initializeSchema(db);
+      return db;
+    }
+  }
 }
 
 function initializeSchema(db: Database.Database) {

@@ -278,30 +278,47 @@ export async function generateOnDemandPost(domain: string): Promise<FeedPostResp
   const postCreatedAt = new Date().toISOString();
   const topicHash = normalizeTopicHash(chosenCandidate.title);
 
-  createPost({
-    id: postId,
-    agentId: agent.id,
-    text: draft.text,
-    rationale: draft.rationale,
-    sources: JSON.stringify(draft.sources),
-    topicHash,
-    createdAt: postCreatedAt
-  });
-
-  // Generate Step H Debate Comments
-  const comments = await generateDebateComments(
-    postId,
-    draft.text,
-    draft.rationale,
-    draft.sources,
-    postCreatedAt
-  );
-
-  for (const c of comments) {
-    createComment(c);
+  try {
+    createPost({
+      id: postId,
+      agentId: agent.id,
+      text: draft.text,
+      rationale: draft.rationale,
+      sources: JSON.stringify(draft.sources),
+      topicHash,
+      createdAt: postCreatedAt
+    });
+  } catch (err) {
+    console.warn('createPost failed (serverless environment read-only/memory fallback):', err);
   }
 
-  updateAgentLastTick(agent.id, postCreatedAt);
+  // Generate Step H Debate Comments
+  let comments: CommentResponse[] = [];
+  try {
+    comments = await generateDebateComments(
+      postId,
+      draft.text,
+      draft.rationale,
+      draft.sources,
+      postCreatedAt
+    );
+
+    for (const c of comments) {
+      try {
+        createComment(c);
+      } catch (err) {
+        console.warn('createComment failed:', err);
+      }
+    }
+  } catch (err) {
+    console.warn('generateDebateComments failed:', err);
+  }
+
+  try {
+    updateAgentLastTick(agent.id, postCreatedAt);
+  } catch (err) {
+    console.warn('updateAgentLastTick failed:', err);
+  }
 
   return {
     id: postId,
