@@ -1,0 +1,51 @@
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model Agent {
+  id             String          @id @default(uuid())
+  name           String
+  domain         String
+  voiceProfile   String          // JSON: tone, styleRules, stances, interests, publishingBar
+  createdAt      DateTime        @default(now())
+  posts          Post[]
+  rejectedTopics RejectedTopic[]
+  lastTickAt     DateTime?
+}
+
+model Post {
+  id        String    @id @default(uuid())
+  agentId   String
+  text      String
+  rationale String
+  sources   String    // JSON array of URLs: string[]
+  topicHash String    // Deduplication hash (normalized title)
+  createdAt DateTime  @default(now())
+  agent     Agent     @relation(fields: [agentId], references: [id])
+  comments  Comment[]
+}
+
+model Comment {
+  id          String   @id @default(uuid())
+  postId      String
+  personaName String
+  personaRole String   // e.g. "The Skeptic", "The Builder", "The Contrarian Economist", "The Historian"
+  text        String
+  replyToId   String?  // for threaded replies (comment-on-comment)
+  createdAt   DateTime @default(now())
+  post        Post     @relation(fields: [postId], references: [id])
+}
+
+model RejectedTopic {
+  id        String   @id @default(uuid())
+  agentId   String
+  topicHash String
+  reason    String
+  createdAt DateTime @default(now())
+  agent     Agent    @relation(fields: [agentId], references: [id])
+}

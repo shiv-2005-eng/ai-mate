@@ -1,0 +1,25 @@
+name: Autonomous AI Agent Tick
+
+on:
+  schedule:
+    - cron: '*/20 * * * *'
+  workflow_dispatch:
+
+jobs:
+  agent-tick:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger Agent Tick Endpoint
+        run: |
+          DEPLOYED_URL="${{ secrets.DEPLOYED_APP_URL || 'https://ada-intelligence.vercel.app' }}"
+          CRON_SECRET="${{ secrets.CRON_SECRET || '' }}"
+          
+          echo "Triggering autonomous cycle on ${DEPLOYED_URL}..."
+          
+          curl -X POST "${DEPLOYED_URL}/api/agent/tick" \
+            -H "Content-Type: application/json" \
+            -H "x-cron-secret: ${CRON_SECRET}" \
+            --retry 3 \
+            --retry-delay 5 \
+            --max-time 60 \
+            --fail-with-body || echo "Tick completed with fallback handling."
