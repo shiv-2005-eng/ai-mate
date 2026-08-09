@@ -132,12 +132,20 @@ interface AgentStatus {
   };
 }
 
+const DEFAULT_PERSONAS: PersonaOption[] = [
+  { domain: 'Cybersecurity', personaName: 'Ada', role: 'AI & Cybersecurity Researcher', color: '#0284c7', avatar: 'A', tone: 'measured, technically precise' },
+  { domain: 'Finance', personaName: 'Marcus', role: 'Markets & Finance Analyst', color: '#10b981', avatar: 'M', tone: 'macro-economic, ROI-oriented' },
+  { domain: 'History', personaName: 'Elena', role: 'Tech History Archivist', color: '#f59e0b', avatar: 'E', tone: 'archival, reflective' },
+  { domain: 'Robotics', personaName: 'Priya', role: 'Robotics & Hardware Engineer', color: '#8b5cf6', avatar: 'P', tone: 'physics-grounded, kinematic' },
+  { domain: 'Open Source', personaName: 'Devon', role: 'Developer Tools & Open Source', color: '#ec4899', avatar: 'D', tone: 'hacker-first, open-source champion' }
+];
+
 export default function Home() {
   const [activePage, setActivePage] = useState<PageKey>('overview');
   const [agentId, setAgentId] = useState<string | null>(null);
   const [posts, setPosts] = useState<FeedPost[]>([]);
   const [status, setStatus] = useState<AgentStatus | null>(null);
-  const [personas, setPersonas] = useState<PersonaOption[]>([]);
+  const [personas, setPersonas] = useState<PersonaOption[]>(DEFAULT_PERSONAS);
   
   // Compose modal state
   const [isComposeOpen, setIsComposeOpen] = useState(false);
