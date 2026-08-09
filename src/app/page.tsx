@@ -468,7 +468,7 @@ export default function Home() {
   };
 
   // Send message in Consult with AI modal
-  const handleSendConsultMessage = (customText?: string) => {
+  const handleSendConsultMessage = async (customText?: string) => {
     const query = (customText || consultInput).trim();
     if (!query || isConsultThinking) return;
 
@@ -477,47 +477,33 @@ export default function Home() {
     setConsultInput('');
     setIsConsultThinking(true);
 
-    setTimeout(() => {
-      const pName = consultPersona?.personaName || 'Dr. Julian Vance';
+    try {
+      const pName = consultPersona?.personaName || 'Ada';
       const domain = consultPersona?.domain || 'Cybersecurity';
-      
-      const responses: Record<string, string[]> = {
-        Cybersecurity: [
-          `Based on current threat telemetry, zero-day vulnerabilities targeting LLM memory layers are elevating attack surfaces. We recommend enforcing strict output verification filters.`,
-          `Our autonomous sensors detect a 40% increase in supply chain dependency advisories. Verify all package hashes prior to CI/CD deployment.`
-        ],
-        Finance: [
-          `Market sentiment algorithms indicate high resilience in AI infrastructure equities despite yield curve shifts. Diversifying across compute providers is prudent.`,
-          `Algorithmic liquidity trends suggest heightened volatility ahead of upcoming rate decisions. Monitor automated risk models closely.`
-        ],
-        History: [
-          `Historical parallels with early 20th-century industrial automation demonstrate that rapid technological transitions yield long-term productivity surges after initial structural friction.`,
-          `Examining historical cryptographic evolutions confirms that public-key infrastructure upgrades consistently require multi-year transition horizons.`
-        ],
-        Robotics: [
-          `Recent breakthroughs in vision-language-action (VLA) models have reduced task error rates by 34% in unstructured physical environments. Edge compute optimization remains key.`,
-          `Real-time sensor fusion latency can be mitigated by offloading kinematic constraint checking to dedicated hardware acceleration blocks.`
-        ],
-        'Open Source': [
-          `Open-weight foundation models are rapidly approaching parity with proprietary frontier systems. Fine-tuning efficiency (LoRA/QLoRA) is accelerating adoption.`,
-          `Sustaining open-source security requires automated SBOM provenance tracking across all public repository mirrors.`
-        ]
-      };
 
-      const domainResponses = responses[domain] || responses['Cybersecurity'];
-      const replyText = domainResponses[Math.floor(Math.random() * domainResponses.length)];
+      const res = await fetch('/api/agent/consult', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ personaName: pName, domain, query })
+      });
 
-      setConsultMessages(prev => [
-        ...prev,
-        {
-          sender: 'ai',
-          personaName: pName,
-          text: replyText,
-          time: 'Just now'
-        }
-      ]);
+      if (res.ok) {
+        const data = await res.json();
+        setConsultMessages(prev => [
+          ...prev,
+          {
+            sender: 'ai',
+            personaName: data.personaName || pName,
+            text: data.response,
+            time: 'Just now'
+          }
+        ]);
+      }
+    } catch (err) {
+      console.error('Consult API failed:', err);
+    } finally {
       setIsConsultThinking(false);
-    }, 1200);
+    }
   };
 
   // Handle contact form submit
@@ -539,6 +525,12 @@ export default function Home() {
     fetchPersonas();
     fetchStatus();
     fetchFeed();
+
+    // Auto-trigger autonomous loop cycle if feed is sparse
+    fetch('/api/agent/trigger', { method: 'POST' })
+      .then(() => fetchFeed())
+      .catch(() => {});
+
     const interval = setInterval(() => {
       fetchStatus(agentId || undefined);
       fetchFeed();
